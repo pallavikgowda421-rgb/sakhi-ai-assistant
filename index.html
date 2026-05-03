@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Sakhi AI Assistant</title>
+
+<style>
+body {
+    background: linear-gradient(135deg, #0f0f0f 0%, #1a1a2e 100%);
+    color: white;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    text-align: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+}
+
+h1 { 
+    margin-top: 20px; 
+    font-size: 2.5em;
+    text-shadow: 0 0 20px #00c3ff;
+}
+
+#chat {
+    width: 60%;
+    margin: 20px auto;
+    height: 450px;
+    overflow-y: auto;
+    background: rgba(30, 30, 30, 0.9);
+    padding: 15px;
+    border-radius: 15px;
+    border: 1px solid #333;
+    box-shadow: 0 0 30px rgba(0, 195, 255, 0.2);
+}
+
+.user { 
+    color: #00c3ff; 
+    text-align: right; 
+    margin: 10px; 
+    padding: 10px 15px;
+    background: rgba(0, 195, 255, 0.1);
+    border-radius: 15px 15px 0 15px;
+    display: inline-block;
+    max-width: 80%;
+    float: right;
+    clear: both;
+}
+
+.ai { 
+    color: #00ff99; 
+    text-align: left; 
+    margin: 10px; 
+    padding: 10px 15px;
+    background: rgba(0, 255, 153, 0.1);
+    border-radius: 15px 15px 15px 0;
+    display: inline-block;
+    max-width: 80%;
+    float: left;
+    clear: both;
+}
+
+button {
+    margin-top: 20px;
+    padding: 15px 40px;
+    font-size: 18px;
+    border: none;
+    background: linear-gradient(45deg, #00c3ff, #00ff99);
+    border-radius: 30px;
+    cursor: pointer;
+    color: #0f0f0f;
+    font-weight: bold;
+    transition: all 0.3s ease;
+}
+
+button:hover {
+    transform: scale(1.05);
+    box-shadow: 0 0 25px rgba(0, 195, 255, 0.5);
+}
+</style>
+</head>
+
+<body>
+
+<h1>🎤 Sakhi AI Assistant</h1>
+
+<div id="chat"></div>
+
+<button onclick="startVoice()">🎙️ Speak</button>
+
+<div class="commands">
+    <span>Try: hello</span>
+    <span>search something</span>
+    <span>youtube music</span>
+</div>
+
+<script>
+
+/* ---------------- CHAT UI ---------------- */
+function addMessage(text, type) {
+    let div = document.createElement("div");
+    div.className = type;
+    div.innerText = text;
+    document.getElementById("chat").appendChild(div);
+    document.getElementById("chat").scrollTop = document.getElementById("chat").scrollHeight;
+}
+
+/* ---------------- SPEAK ---------------- */
+function speak(text) {
+    let msg = new SpeechSynthesisUtterance(text);
+    msg.lang = "en-IN";
+    speechSynthesis.speak(msg);
+}
+
+/* ---------------- 🔥 BACKEND CONNECT ---------------- */
+function sendToBackend(command) {
+
+    fetch("http://127.0.0.1:5000/command", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({ command: command })
+    })
+    .then(res => res.json())
+    .then(data => {
+        addMessage("AI: " + data.reply, "ai");
+        speak(data.reply);
+    })
+    .catch(err => {
+        addMessage("AI: Backend error", "ai");
+        console.log(err);
+    });
+}
+
+/* ---------------- VOICE INPUT ---------------- */
+function startVoice() {
+
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    const recognition = new SpeechRecognition();
+    recognition.lang = "en-IN";
+
+    recognition.start();
+
+    recognition.onresult = function(event) {
+        let command = event.results[0][0].transcript;
+
+        addMessage("You: " + command, "user");
+
+        // 🚀 SEND TO FLASK BACKEND
+        sendToBackend(command);
+    };
+}
+
+</script>
+
+</body>
+</html>
